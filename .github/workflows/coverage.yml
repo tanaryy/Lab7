@@ -1,0 +1,52 @@
+# Индивидуальное задание 2: отчёт о покрытии кода (coverlet, cobertura)
+# публикуется как артефакт code-coverage при коммите в main.
+name: Code coverage
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore LabCI.sln
+
+      - name: Build (Release)
+        run: dotnet build LabCI.sln --no-restore --configuration Release
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run tests with coverage
+        run: >
+          dotnet test LabCI.sln
+          --configuration Release
+          --collect:"XPlat Code Coverage"
+          --results-directory ./coverage
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-coverage
+          path: ./coverage/**/coverage.cobertura.xml
+          if-no-files-found: error

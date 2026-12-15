@@ -1,0 +1,34 @@
+# Пункт 4: параллельное выполнение (Debug и Release одновременно).
+# Чтобы запустить: скопируйте в .github/workflows/
+name: Parallel Workflow
+
+on: [push]
+
+jobs:
+  test-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test Debug
+        run: dotnet test tests/LabCI.Tests/LabCI.Tests.csproj --configuration Debug
+
+  test-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test Release
+        run: dotnet test tests/LabCI.Tests/LabCI.Tests.csproj --configuration Release

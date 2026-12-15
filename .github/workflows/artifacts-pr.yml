@@ -1,0 +1,45 @@
+# Индивидуальное задание 1: сборка + тесты в Debug/Release на pull request
+# и сохранение артефактов сборки отдельным архивом для каждой конфигурации.
+name: Build artifacts (PR)
+
+on:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore LabCI.sln
+
+      - name: Build (${{ matrix.configuration }})
+        run: dotnet build LabCI.sln --no-restore --configuration ${{ matrix.configuration }}
+
+      - name: Test (${{ matrix.configuration }})
+        run: dotnet test LabCI.sln --no-build --configuration ${{ matrix.configuration }}
+
+      - name: Publish app (${{ matrix.configuration }})
+        run: >
+          dotnet publish src/LabCI.App/LabCI.App.csproj
+          --no-restore
+          --configuration ${{ matrix.configuration }}
+          --output ./artifacts/${{ matrix.configuration }}
+
+      - name: Upload artifact (${{ matrix.configuration }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.configuration }}
+          path: ./artifacts/${{ matrix.configuration }}
+          if-no-files-found: error
